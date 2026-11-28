@@ -816,3 +816,23 @@ def test_every_checklist_id_has_a_matching_comment_marker(tmp_path):
         if result.checklist_id and f'<!-- id: {result.checklist_id} -->' not in self_review_comment
     })
     assert not ids_missing_from_self_review
+
+
+def test_charm_lib_docs_without_library_files(tmp_path):
+    """A `lib/charms/<name>/` with no library modules isn't a Charmhub library."""
+    (tmp_path / 'charmcraft.yaml').write_text('name: my-charm\n')
+    (tmp_path / 'lib' / 'charms' / 'my-charm' / 'v0').mkdir(parents=True)
+    result = evaluate.charm_lib_docs(tmp_path)
+    assert result.passed is None
+    assert result.description == ''
+
+
+def test_charm_lib_docs_with_library(tmp_path):
+    (tmp_path / 'charmcraft.yaml').write_text('name: my-charm\n')
+    lib_dir = tmp_path / 'lib' / 'charms' / 'my-charm' / 'v0'
+    lib_dir.mkdir(parents=True)
+    (lib_dir / 'my_lib.py').write_text('"""A library."""\n')
+    result = evaluate.charm_lib_docs(tmp_path)
+    assert result.passed is None
+    assert 'the purpose of the library' in result.description
+    assert result.context == {'charm_name': 'my-charm'}

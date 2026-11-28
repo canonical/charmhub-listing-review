@@ -21,6 +21,7 @@ from typing import cast
 from unittest import mock
 
 import pytest
+import yaml
 
 import charmhub_listing_review.evaluate as evaluate
 import charmhub_listing_review.update_issue as update_issue
@@ -180,7 +181,7 @@ https://docs.example.com
     assert details['ci_release_url'] == 'https://ci.example.com/release'
     assert details['ci_integration_url'] == 'https://ci.example.com/integration'
     assert details['documentation_link'] == 'https://docs.example.com'
-    assert details['default_branch'] == 'main'
+    assert details['review_branch'] == 'main'
     assert (
         details['contribution_link']
         == 'https://github.com/canonical/my-charm/blob/main/CONTRIBUTING.md'
@@ -222,7 +223,7 @@ https://docs.example.com
 """
     mock_subprocess_run.return_value = mock.Mock(stdout=json.dumps({'body': issue_body}))
     details = update_issue.get_details_from_issue(123)
-    assert details['default_branch'] == '26.04'
+    assert details['review_branch'] == '26.04'
     assert (
         details['contribution_link']
         == 'https://github.com/canonical/my-charm/blob/26.04/CONTRIBUTING.md'
@@ -231,6 +232,28 @@ https://docs.example.com
     assert (
         details['security_link'] == 'https://github.com/canonical/my-charm/blob/26.04/SECURITY.md'
     )
+    mock_get_default_branch.assert_not_called()
+
+
+@mock.patch('charmhub_listing_review.update_issue.get_default_branch')
+@mock.patch('subprocess.run')
+def test_get_details_from_issue_with_old_branch_heading(
+    mock_subprocess_run, mock_get_default_branch
+):
+    issue_body = """
+### Charm name
+my-charm
+
+### Project Repository
+https://github.com/canonical/my-charm
+
+### Default Branch
+
+26.04
+"""
+    mock_subprocess_run.return_value = mock.Mock(stdout=json.dumps({'body': issue_body}))
+    details = update_issue.get_details_from_issue(123)
+    assert details['review_branch'] == '26.04'
     mock_get_default_branch.assert_not_called()
 
 
@@ -373,8 +396,65 @@ docs.example.com
     mock_subprocess_run.return_value = mock.Mock(stdout=json.dumps({'body': issue_body}))
     details = update_issue.get_details_from_issue(123)
     assert details['demo_url'] == 'See the README'
-    assert details['ci_linting'] == '_No response_'
+    assert details['ci_linting'] is None
     assert details['documentation_link'] == 'docs.example.com'
+
+
+@mock.patch('charmhub_listing_review.update_issue.get_default_branch', return_value='main')
+@mock.patch('subprocess.run')
+def test_get_details_from_issue_with_blank_branch(mock_subprocess_run, mock_get_default_branch):
+    issue_body = """
+### Project Repository
+
+https://github.com/canonical/my-charm
+
+### Review Branch
+
+_No response_
+"""
+    mock_subprocess_run.return_value = mock.Mock(stdout=json.dumps({'body': issue_body}))
+    details = update_issue.get_details_from_issue(123)
+    assert details['review_branch'] == 'main'
+    assert details['license_link'] == 'https://github.com/canonical/my-charm/blob/main/LICENSE'
+    mock_get_default_branch.assert_called_once_with('https://github.com/canonical/my-charm')
+
+
+@mock.patch('charmhub_listing_review.update_issue.get_default_branch')
+@mock.patch('subprocess.run')
+def test_get_details_from_issue_reads_every_template_field(
+    mock_subprocess_run, mock_get_default_branch
+):
+    template_path = (
+        pathlib.Path(__file__).parents[2] / '.github' / 'ISSUE_TEMPLATE' / 'listing-request.yml'
+    )
+    template = yaml.safe_load(template_path.read_text())
+    # Markdown blocks are only shown on the form, and don't appear in the issue.
+    inputs = {
+        item['id']: item['attributes']['label']
+        for item in template['body']
+        if item['type'] != 'markdown'
+    }
+    # Render the issue the way that GitHub does, with a distinct value for each field.
+    issue_body = '\n\n'.join(f'### {label}\n\nvalue-{id_}' for id_, label in inputs.items())
+    mock_subprocess_run.return_value = mock.Mock(stdout=json.dumps({'body': issue_body}))
+    details = update_issue.get_details_from_issue(123)
+    # This deliberately repeats the mapping in get_details_from_issue, so that a heading read
+    # into the wrong key fails here.
+    expected_keys = {
+        'Name': 'name',
+        'Demo': 'demo_url',
+        'Repository-Link': 'project_repo',
+        'Charm-Directory': 'charm_dir',
+        'CI-Linting': 'ci_linting',
+        'CI-Release': 'ci_release_url',
+        'CI-Integration': 'ci_integration_url',
+        'Documentation-Link': 'documentation_link',
+        'Review-Branch': 'review_branch',
+    }
+    assert inputs.keys() == expected_keys.keys()
+    for id_, key in expected_keys.items():
+        assert details[key] == f'value-{id_}'
+    mock_get_default_branch.assert_not_called()
 
 
 def test_issue_summary():
@@ -395,7 +475,7 @@ def _make_issue_data(**overrides):
         'contribution_link': 'https://github.com/canonical/my-charm/blob/main/CONTRIBUTING.md',
         'license_link': 'https://github.com/canonical/my-charm/blob/main/LICENSE',
         'security_link': 'https://github.com/canonical/my-charm/blob/main/SECURITY.md',
-        'default_branch': 'main',
+        'review_branch': 'main',
         'charm_dir': '.',
     }
     defaults.update(overrides)
@@ -598,7 +678,7 @@ def test_apply_automated_checks_ticks_orphaned_checks(mock_evaluate):
         'contribution_link': 'https://github.com/org/my-charm/blob/main/CONTRIBUTING.md',
         'license_link': 'https://github.com/org/my-charm/blob/main/LICENSE',
         'security_link': 'https://github.com/org/my-charm/blob/main/SECURITY.md',
-        'default_branch': 'main',
+        'review_branch': 'main',
         'charm_dir': '.',
     }
     result = update_issue.apply_automated_checks(
@@ -655,3 +735,64 @@ def test_best_practices_skips_the_generated_comment_header(mock_urlopen):
     )
     assert '* [ ] -->' not in comment
     assert '* [ ] Name the repository' in comment
+
+
+# Checks with no checklist item to tick yet, because their best-practice
+# admonitions in canonical/charmcraft don't have a `:name:`. Remove each one
+# from here when it gets a checklist_id.
+_CHECKS_AWAITING_CHARMCRAFT_NAME = {
+    'action_names',
+    'option_names',
+    'relations_includes_optional',
+}
+
+# Checks that never have a checklist item. `charm_lib_docs` builds the
+# library documentation items in its description, but nothing currently
+# shows that description to the reviewer (see #209).
+_CHECKS_WITHOUT_ITEM_BY_DESIGN = {
+    'charm_lib_docs',
+}
+
+
+@mock.patch('urllib.request.urlopen')
+def test_every_check_has_a_checklist_item(mock_urlopen, tmp_path):
+    """Each automated check's ID must appear in the posted checklist.
+
+    A check whose ID has no matching `<!-- id: ... -->` line never ticks
+    anything. Best-practice IDs come from the best practices fetched from
+    canonical/operator, so only the IDs this repository owns are checked
+    against the comment here. The Spread tests fetch the best practices file
+    and assert that every best-practice check ticks.
+    """
+    mock_urlopen.side_effect = urllib.error.URLError('no network')
+    with (
+        mock.patch.object(evaluate, '_clone_repo', return_value=tmp_path),
+        mock.patch.object(evaluate, '_url_ok', return_value=False),
+        mock.patch.object(evaluate, '_fetch_url', return_value=None),
+    ):
+        evaluation = evaluate.evaluate(
+            'my-charm',
+            'https://github.com/org/my-charm-operator',
+            'https://ci.example.com/lint',
+            'https://example.com/CONTRIBUTING.md',
+            'https://example.com/LICENSE',
+            'https://example.com/SECURITY.md',
+            'main',
+        )
+    comment = update_issue.issue_comment(
+        'my-charm',
+        'https://demo.example.com',
+        'https://release.example.com',
+        'https://integration.example.com',
+        'https://docs.example.com',
+    )
+    without_id = {r.name for r in evaluation.checks if r.checklist_id is None}
+    expected = _CHECKS_AWAITING_CHARMCRAFT_NAME | _CHECKS_WITHOUT_ITEM_BY_DESIGN
+    assert without_id == expected, (
+        f'unexpected checks without a checklist_id (give them one, or add them to a set'
+        f' above): {sorted(without_id - expected)}; listed checks that now have one, or no'
+        f' longer exist (remove them from the sets above): {sorted(expected - without_id)}'
+    )
+    for result in evaluation.checks:
+        if result.checklist_id and not result.checklist_id.startswith('best-practice-'):
+            assert f'<!-- id: {result.checklist_id} -->' in comment, result.name
