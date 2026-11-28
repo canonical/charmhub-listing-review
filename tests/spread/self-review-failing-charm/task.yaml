@@ -25,6 +25,11 @@ execute: |
   # it should stay as a manual-review item (❓).
   echo "$output" | MATCH "❓.*icon"
 
+  # Bad_Charm_Name breaks the naming rule. Match the checklist item's own
+  # wording: the repository-naming best practice also mentions the charm's
+  # name, and fails here too.
+  echo "$output" | MATCH "❌.*The charm's name follows the pattern"
+
   # Lock file and requires-python are "Best practices" items fetched live from
   # canonical/operator's best-practices.txt. They used to stay at manual review
   # because the fetched text carried no id the matcher could key off; the :name:
