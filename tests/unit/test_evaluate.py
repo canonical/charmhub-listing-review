@@ -740,10 +740,14 @@ def test_every_checklist_id_has_a_matching_comment_marker(tmp_path):
     from the comment's wording. #110 replaced that with `checklist_id`
     matched against `<!-- id: ... -->` markers, but nothing verified that
     every checklist_id a check can produce actually has a marker somewhere
-    in the generated comment -- including the ones injected dynamically from
-    the fetched best-practices.txt. This locks that invariant in so a future
+    in the generated comment. This locks that invariant in so a future
     drift (a new check with a typo'd id, or a comment template edit that
     drops a marker) fails a test instead of quietly never ticking.
+
+    The `best-practice-*` markers come from a stand-in best-practices.txt
+    written below, so this does not catch drift against the real upstream
+    file. That is the job of the `self-review-failing-charm` spread test,
+    which fetches the real one and checks two of these markers against it.
     """
     (tmp_path / 'charmcraft.yaml').write_text(
         'name: my-charm\ntitle: My Charm\nsummary: A charm.\n'
