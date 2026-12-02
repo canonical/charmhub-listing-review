@@ -37,6 +37,22 @@ from .update_issue import issue_comment
 
 _ID_MARKER_RE = re.compile(r'<!--\s*id:\s*(\S+)\s*-->')
 
+# The first checklist items, as in `issue_comment` but with the links removed.
+# A module constant so that the tests can check its markers.
+# ID markers (<!-- id: ... -->) are kept so the same matcher used for the
+# GitHub issue comment also works here.
+_SELF_REVIEW_BASIC_CHECKS = """
+    ### Basic Requirements
+* [ ] The charm does what it is meant to do, demonstrated in a demo or by following a tutorial. <!-- id: charm-demo -->
+* [ ] The charm's page on Charmhub provides a quality impression. The overall appearance looks good and the documentation looks reasonable. <!-- id: charmhub-quality-impression -->
+* [ ] The charm's name follows the pattern `<workload name>[-<function>][-k8s]` and contains only ASCII lowercase letters, numbers, and hyphens. It doesn't include `operator` or `charm` as a prefix or suffix, or an organisation or publisher name. <!-- id: charm-name -->
+* [ ] The charm has an icon (recommended). <!-- id: charm-has-icon -->
+* [ ] Automated releasing to unstable channels exists <!-- id: ci-automated-releasing -->
+* [ ] Integration tests exist, are run on every change to the default branch, and are passing. At minimum, the tests verify that the charm can be deployed and ends up in a success state, and that the charm can be integrated with at least one example for each 'provides' and 'requires' specified (including optional, excluding tracing) ending up in a success state. The tests should be run with `charmcraft test`. <!-- id: ci-integration-tests -->
+
+    ### Documentation
+    """.strip()  # ruff: ignore[line-too-long]
+
 
 def format_checklist_for_console(checklist_markdown: str) -> str:
     """Format the markdown checklist for console output."""
@@ -100,21 +116,10 @@ def print_self_review_results(
         '',  # ci_integration_url is not used.
         '',  # documentation_link is not used.
     )
-    # The initial items need to have the links removed.
-    # ID markers (<!-- id: ... -->) are kept so the same matcher used for the
-    # GitHub issue comment also works here.
-    fixed_checks = """
-    ### Basic Requirements
-* [ ] The charm does what it is meant to do, demonstrated in a demo or by following a tutorial. <!-- id: charm-demo -->
-* [ ] The charm's page on Charmhub provides a quality impression. The overall appearance looks good and the documentation looks reasonable. <!-- id: charmhub-quality-impression -->
-* [ ] The charm has an icon (recommended). <!-- id: charm-has-icon -->
-* [ ] Automated releasing to unstable channels exists <!-- id: ci-automated-releasing -->
-* [ ] Integration tests exist, are run on every change to the default branch, and are passing. At minimum, the tests verify that the charm can be deployed and ends up in a success state, and that the charm can be integrated with at least one example for each 'provides' and 'requires' specified (including optional, excluding tracing) ending up in a success state. The tests should be run with `charmcraft test`. <!-- id: ci-integration-tests -->
-
-    ### Documentation
-    """.strip()  # ruff: ignore[line-too-long]
     comment = (
-        fixed_checks + '\n\n' + comment.split('### Documentation', 1)[1].split('</details>', 1)[0]
+        _SELF_REVIEW_BASIC_CHECKS
+        + '\n\n'
+        + comment.split('### Documentation', 1)[1].split('</details>', 1)[0]
     )
 
     # TODO: it would be great if we had a better wrapping story, both for GitHub and console.

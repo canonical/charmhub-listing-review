@@ -10,20 +10,20 @@ execute: |
   # path segment of --repository), so a bare mktemp -d would fail a check that
   # has nothing to do with the charm's contents.
   CHARM_PARENT=$(mktemp -d)
-  CHARM_DIR="$CHARM_PARENT/test-charm-operator"
+  CHARM_DIR="$CHARM_PARENT/test-app-operator"
   bash "$SPREAD_PATH"/tests/spread/lib/create-test-charm.sh "$CHARM_DIR" passing-tox
 
   # Run self-review pointing at the local file:// repo.
   output=$(uv run --directory "$SPREAD_PATH" \
     self-review \
-      --charm-name test-charm \
+      --charm-name test-app \
       --repository "file://$CHARM_DIR" \
       --ci-linting-url "file://$CHARM_DIR/tox.ini" 2>&1) || true
 
   echo "$output"
 
   # Verify the tool ran and produced output for this charm.
-  echo "$output" | MATCH "test-charm"
+  echo "$output" | MATCH "test-app"
 
   # File-based checks should pass.
   echo "$output" | MATCH "✅.*icon"
