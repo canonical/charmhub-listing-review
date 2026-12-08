@@ -438,7 +438,8 @@ def test_get_details_from_issue_reads_every_template_field(
     # Render the issue the way that GitHub does, with a distinct value for each field.
     issue_body = '\n\n'.join(f'### {label}\n\nvalue-{id_}' for id_, label in inputs.items())
     mock_subprocess_run.return_value = mock.Mock(stdout=json.dumps({'body': issue_body}))
-    details = update_issue.get_details_from_issue(123)
+    # A plain dict, so that it can be indexed with the non-literal keys below.
+    details = dict(update_issue.get_details_from_issue(123))
     # This deliberately repeats the mapping in get_details_from_issue, so that a heading read
     # into the wrong key fails here.
     expected_keys = {

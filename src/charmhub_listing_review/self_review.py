@@ -104,7 +104,7 @@ def print_self_review_results(
     ci_linting: str = '',
     branch: str = '',
     charm_dir: str = '.',
-):
+) -> None:
     """Print the self-review results to console."""
     print(f"\n\033[1m🔍 Charmhub Public Listing Self-Review for '{charm_name}'\033[0m")
     print('=' * (45 + len(charm_name)))
@@ -167,7 +167,9 @@ def print_self_review_results(
                 # these checks failed because of it, not because of the documents.
                 doc_checks = {'contribution_guidelines', 'license_statement', 'security_doc'}
                 checks = [c for c in checks if c.name not in doc_checks]
-        except Exception as e:
+        # Any failure in the automated checks degrades to a warning, so that the
+        # manual part of the self-review still runs.
+        except Exception as e:  # ruff: ignore[blind-except]
             print('\n⚠️  Warning: Could not run automated checks on repository.')
             print(
                 '   This may happen if the repository is not accessible, not a charm repository,'
@@ -202,7 +204,7 @@ def print_self_review_results(
     )
 
 
-def main():
+def main() -> None:
     """Main entry point for the self-review tool."""
     parser = argparse.ArgumentParser(
         description='Perform a self-review of charm listing requirements.',
@@ -246,7 +248,8 @@ def main():
     except KeyboardInterrupt:
         print('\n\n⚡ Review cancelled by user.')
         sys.exit(1)
-    except Exception as e:
+    # The CLI's top-level handler: report any other error without a traceback.
+    except Exception as e:  # ruff: ignore[blind-except]
         print(f'\n❌ Error during self-review: {e}')
         sys.exit(1)
 

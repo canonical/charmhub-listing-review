@@ -116,6 +116,11 @@ select = [
     "FA",
     # flake8-type-checking
     "TC",
+    # flake8-annotations, return types only
+    "missing-return-type-public-function",  # ANN201
+    "missing-return-type-private-function",  # ANN202
+    # flake8-blind-except
+    "blind-except",  # BLE001
 ]
 ignore = [
     # Move application import into a type-checking block
@@ -154,6 +159,9 @@ ignore = [
 "tests/*" = [
     # All documentation linting.
     "D",
+    # Test function return types add noise without much value.
+    "missing-return-type-public-function",  # ANN201
+    "missing-return-type-private-function",  # ANN202
 ]
 
 [tool.ruff.lint.pydocstyle]
