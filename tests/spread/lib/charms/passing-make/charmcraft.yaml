@@ -1,5 +1,5 @@
-name: test-charm
-title: Test Charm
+name: test-app
+title: Test App
 summary: A test charm for integration testing.
 description: |
   This is a test charm used by the charmhub-listing-review
