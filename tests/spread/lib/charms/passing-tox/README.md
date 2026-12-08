@@ -1,2 +1,2 @@
-# Test Charm
+# Test App
 A charm for testing.

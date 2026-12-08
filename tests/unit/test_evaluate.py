@@ -739,8 +739,7 @@ def test_every_checklist_id_has_a_matching_comment_marker(tmp_path):
 
     The `best-practice-*` markers come from a stand-in best-practices.txt
     written below, so this does not catch drift against the real upstream
-    file. That is the job of the `self-review-failing-charm` spread test,
-    which fetches the real one and checks two of these markers against it.
+    file. That is the job of the Spread tests.
     """
     (tmp_path / 'charmcraft.yaml').write_text(
         'name: my-charm\ntitle: My Charm\nsummary: A charm.\n'
@@ -809,7 +808,7 @@ def test_every_checklist_id_has_a_matching_comment_marker(tmp_path):
     # so its markers are maintained separately and can drift on their own.
     # `charm-name` had already gone missing from it.
     retained = comment.split('### Documentation', 1)[1].split('</details>', 1)[0]
-    self_review_comment = self_review._SELF_REVIEW_BASIC_CHECKS + retained
+    self_review_comment = self_review._SELF_REVIEW_BASIC_CHECKS + '\n\n' + retained
     ids_missing_from_self_review = sorted({
         result.checklist_id
         for result in evaluation.checks

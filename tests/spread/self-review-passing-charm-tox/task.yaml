@@ -27,6 +27,7 @@ execute: |
 
   # File-based checks should pass.
   echo "$output" | MATCH "✅.*icon"
+  echo "$output" | MATCH "✅.*The charm's name follows the pattern"
 
   # These are "Best practices" items, checked against best-practices.txt
   # fetched live from canonical/operator. Matches can fail because of
