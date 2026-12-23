@@ -785,7 +785,7 @@ def python_requires_version(repo_dir: pathlib.Path) -> CheckResult:
     try:
         with pyproject_path.open('rb') as f:
             data = tomllib.load(f)
-    except Exception as e:
+    except (OSError, ValueError) as e:
         context['error'] = f'failed to parse pyproject.toml: {e}'
         return CheckResult(
             name='python_requires_version',

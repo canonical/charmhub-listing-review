@@ -45,7 +45,7 @@ from .sphinx_refs import convert_sphinx_refs
 BEST_PRACTICE_SOURCE = 'https://raw.githubusercontent.com/canonical/operator/refs/heads/main/docs/reuse/best-practices.txt'
 
 
-def issue_summary(name: str):
+def issue_summary(name: str) -> str:
     """Provide a suitable issue title."""
     return f'Review `{name}` for public listing on Charmhub'
 
@@ -56,7 +56,7 @@ def issue_comment(
     ci_release_url: str,
     ci_integration_url: str,
     documentation_link: str,
-):
+) -> str:
     """Provide a suitable issue comment.
 
     The comment outlines what is required by the reviewer. It will pre-tick any
@@ -191,7 +191,7 @@ def _extract_url(value: str) -> str:
     return url
 
 
-def get_details_from_issue(issue_number: int, repo: str | None = None):
+def get_details_from_issue(issue_number: int, repo: str | None = None) -> _IssueData:
     """Fetch details from the issue number using the GitHub CLI.
 
     Requires `gh` CLI to be installed and authenticated.
@@ -266,7 +266,7 @@ def assign_review(
     reviewers_file: pathlib.Path,
     dry_run: bool = False,
     repo: str | None = None,
-):
+) -> str:
     """Assign the issue to a manager.
 
     We assign the issue to a single person (generally the manager) from the
@@ -301,7 +301,7 @@ def update_gh_issue(
     dry_run: bool = False,
     assign_to: str | None = None,
     repo: str | None = None,
-):
+) -> None:
     """Update the specified GitHub issue with the latest generated comment."""
     # Update the issue title.
     if dry_run:
@@ -383,7 +383,7 @@ review within the next three working days.
 _ID_MARKER_RE = re.compile(r'<!--\s*id:\s*(\S+)\s*-->')
 
 
-def apply_automated_checks(issue_data: _IssueData, comment: str):
+def apply_automated_checks(issue_data: _IssueData, comment: str) -> str:
     """Tick checklist items based on automated check results.
 
     Each checklist line carries a `<!-- id: <slug> -->` HTML comment that
@@ -432,7 +432,7 @@ def apply_automated_checks(issue_data: _IssueData, comment: str):
     return '\n'.join(new_lines)
 
 
-def main():
+def main() -> None:
     """Extract information from the issue and post/update a review comment."""
     parser = argparse.ArgumentParser(
         description='Update a GitHub issue for a charm listing review.'
